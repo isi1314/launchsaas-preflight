@@ -2,6 +2,7 @@
   "name": "notes-saas",
   "private": true,
   "dependencies": {
+    "@supabase/ssr": "^0.5.0",
     "@supabase/supabase-js": "^2.45.0",
     "next": "^15.0.0",
     "stripe": "^17.0.0"

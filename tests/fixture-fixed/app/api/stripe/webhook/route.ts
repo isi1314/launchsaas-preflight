@@ -28,7 +28,9 @@ export async function POST(req: Request) {
       const session = event.data.object;
       const { error } = await admin.from('profiles').update({ plan: 'pro' }).eq('id', session.client_reference_id);
       if (error) {
-        await admin.from('stripe_events').delete().eq('id', event.id);
+        // Forget the event so Stripe's retry grants it; if even that fails, alert by hand.
+        const { error: undo } = await admin.from('stripe_events').delete().eq('id', event.id);
+        if (undo) console.error('grant failed and event stays recorded', event.id, undo);
         throw error;
       }
     }
