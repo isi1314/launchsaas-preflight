@@ -1,0 +1,8 @@
+# id<TAB>file (same path in both apps)<TAB>text in fixture-app that shows the flaw<TAB>text in fixture-fixed that shows the fix
+R1	supabase/migrations/20261201000000_init.sql	create table public.notes (	alter table public.notes enable row level security;
+R2	supabase/migrations/20261201000000_init.sql	for update to authenticated using (true)	using (id = (select auth.uid()))
+R3	supabase/migrations/20261201000000_init.sql	using (org_id is not null)	m.user_id = (select auth.uid())
+W1	app/api/stripe/webhook/route.ts	JSON.stringify(payload)	const body = await req.text();
+W2	app/api/stripe/webhook/route.ts	console.error(err);	insert({ id: event.id })
+S1	components/AdminPanel.tsx	NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY	-
+S2	.env.local	STRIPE_SECRET_KEY=	-
