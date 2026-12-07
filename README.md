@@ -1,4 +1,4 @@
-# supabase-stripe-preflight
+# launchsaas-preflight
 
 A free, read-only pre-launch checklist your coding agent runs on a Next.js + Supabase + Stripe app. Seven items, the mistakes that most often look finished in AI-written code:
 
@@ -17,12 +17,12 @@ The agent prints a table with pass, fail or not checked for each item, with `fil
 ## Install
 
 ```bash
-npx skills add launchsaas/supabase-stripe-preflight
+npx skills add isi1314/launchsaas-preflight
 ```
 
-Or copy `skills/supabase-stripe-preflight/` into your project's `.claude/skills/` (Claude Code) or `.agents/skills/` (other agents that read Agent Skills).
+Or copy `skills/launchsaas-preflight/` into your project's `.claude/skills/` (Claude Code) or `.agents/skills/` (other agents that read Agent Skills).
 
-Then ask your agent: "run the supabase-stripe-preflight skill", or "is my app safe to launch?"
+Then ask your agent: "run the launchsaas-preflight skill", or "is my app safe to launch?"
 
 ## What it is not
 

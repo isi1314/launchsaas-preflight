@@ -5,7 +5,7 @@
 # explains the manual agent run. Needs only bash and grep.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-SKILL=skills/supabase-stripe-preflight/SKILL.md
+SKILL=skills/launchsaas-preflight/SKILL.md
 fail=0
 while IFS="$(printf '\t')" read -r id file flaw fix; do
   case "$id" in ''|'#'*) continue ;; esac

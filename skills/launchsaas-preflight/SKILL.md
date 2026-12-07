@@ -1,9 +1,9 @@
 ---
-name: supabase-stripe-preflight
+name: launchsaas-preflight
 description: "Read-only pre-launch checklist for an existing Next.js + Supabase + Stripe app: tables without row level security or without a per-user check, policies open to everyone, a Stripe webhook that skips the signature or grants twice, and secret keys reachable from browser code. Prints a table with pass, fail or not checked for each item, with file:line evidence. Never edits. Use when the user asks 'is my app safe to launch', 'check my RLS', 'check my Stripe webhook', or wants a preflight before taking payments."
 disallowed-tools: Edit, Write, NotebookEdit
 ---
-# supabase-stripe-preflight
+# launchsaas-preflight
 
 A checklist you, the agent, run over the user's app before launch. Seven items in three groups. It covers the mistakes that most often look finished in AI-written Supabase and Stripe code. It is not a security audit and does not prove an app is safe: say so if the user asks.
 
