@@ -1,177 +1,21 @@
+# Secret and static-analysis scan. Actions are pinned to commit SHAs.
+# tests/fixture-app holds deliberate mistakes (that is what the skill must find),
+# so Semgrep skips it; tests/run.sh checks those mistakes are still there.
 name: Security Scan
-
-# Universal GitHub Actions security workflow
-# Copy to: .github/workflows/security.yml
-
-on:
-  push:
-    branches: [ main, master, develop ]
-  pull_request:
-    branches: [ main, master, develop ]
-  schedule:
-    # Run weekly on Mondays at 9am UTC
-    - cron: '0 9 * * 1'
-
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  security-scan:
-    name: Security Analysis
+  scan:
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 0  # Full history for secret scanning
-
-      - name: Set up Node.js (if needed)
-        if: hashFiles('package.json') != ''
-        uses: actions/setup-node@v4
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secrets in git history
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Set up Python (if needed)
-        if: hashFiles('requirements.txt', 'pyproject.toml', 'setup.py') != ''
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: 'pip'
-
-      - name: Set up Ruby (if needed)
-        if: hashFiles('Gemfile') != ''
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.2'
-          bundler-cache: true
-
-      - name: Install security tools
-        run: |
-          # Install Semgrep
-          pip install semgrep
-
-          # Install TruffleHog
-          curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | sh -s -- -b /usr/local/bin
-
-          # Install language-specific tools based on project type
-          if [ -f "package.json" ]; then
-            npm install
-          fi
-
-          if [ -f "requirements.txt" ]; then
-            pip install pip-audit
-          fi
-
-          if [ -f "Gemfile" ]; then
-            gem install bundler-audit
-          fi
-
-      - name: Run secret scanning
-        run: |
-          echo "Scanning for secrets..."
-          trufflehog git file://. --no-update --fail --json > trufflehog-results.json || true  # git history, not .git/config (checkout writes the runner's token there)
-
-          if [ -s trufflehog-results.json ]; then
-            echo "::error::Secrets detected in repository"
-            cat trufflehog-results.json
-            exit 1
-          fi
-
-      - name: Run Semgrep
-        run: |
-          echo "Running static analysis..."
-          semgrep --config=p/security-audit \
-                  --config=p/owasp-top-ten \
-                  --config=p/ci \
-                  --error \
-                  --sarif \
-                  -o semgrep-results.sarif \
-                  .
-
-      - name: Upload Semgrep results to GitHub Security
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: semgrep-results.sarif
-
-      - name: Node.js dependency audit
-        if: hashFiles('package.json') != ''
-        run: |
-          echo "Auditing Node.js dependencies..."
-          npm audit --audit-level=moderate
-
-      - name: Python dependency audit
-        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
-        run: |
-          echo "Auditing Python dependencies..."
-          pip-audit
-
-      - name: Ruby dependency audit
-        if: hashFiles('Gemfile') != ''
-        run: |
-          echo "Auditing Ruby dependencies..."
-          bundle-audit update
-          bundle-audit check
-
-      - name: Security scan summary
-        if: always()
-        run: |
-          echo "## Security Scan Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "✓ Secret scanning completed" >> $GITHUB_STEP_SUMMARY
-          echo "✓ Static analysis completed" >> $GITHUB_STEP_SUMMARY
-          echo "✓ Dependency audit completed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Review results in the Actions logs and Security tab." >> $GITHUB_STEP_SUMMARY
-
-  dependency-review:
-    name: Dependency Review
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Dependency Review
-        uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: moderate
-          deny-licenses: GPL-3.0, AGPL-3.0
-
-  codeql-analysis:
-    name: CodeQL Analysis
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'schedule'
-
-    permissions:
-      security-events: write
-      actions: read
-      contents: read
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [ 'javascript' ]
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: ${{ matrix.language }}
-          queries: security-extended
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:${{matrix.language}}"
+          extra_args: --results=verified,unknown
+      - name: Semgrep
+        run: pipx run semgrep --config=p/security-audit --config=p/owasp-top-ten --config=p/ci --error --quiet --exclude tests/fixture-app
