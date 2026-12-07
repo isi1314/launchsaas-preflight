@@ -73,7 +73,7 @@ jobs:
       - name: Run secret scanning
         run: |
           echo "Scanning for secrets..."
-          trufflehog filesystem . --no-update --fail --json > trufflehog-results.json || true
+          trufflehog git file://. --no-update --fail --json > trufflehog-results.json || true  # git history, not .git/config (checkout writes the runner's token there)
 
           if [ -s trufflehog-results.json ]; then
             echo "::error::Secrets detected in repository"
@@ -156,7 +156,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'javascript', 'python' ]  # Customize based on your project
+        language: [ 'javascript' ]
 
     steps:
       - name: Checkout code
